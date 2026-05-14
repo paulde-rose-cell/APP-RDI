@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>App Intervenants — JEECE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5EFE1;
+    --surface: #FBF7EC;
+    --elevated: #EDE3CD;
+    --border: #D9CDB0;
+    --border-hover: #C4B697;
+    --text-primary: #2A1A1F;
+    --text-secondary: #5C4D45;
+    --text-tertiary: #8B7B6F;
+    --accent: #7A2738;
+    --accent-hover: #8E2F44;
+    --accent-dim: rgba(122, 39, 56, 0.10);
+    --accent-soft: rgba(122, 39, 56, 0.06);
+    --secondary: #4A6B3F;
+    --secondary-hover: #5A7E4D;
+    --secondary-dim: rgba(74, 107, 63, 0.10);
+    --info: #4A6B3F;
+    --success: #4A6B3F;
+    --warning: #B8732E;
+    --danger: #A03030;
+    --sidebar-bg: #EDE3CD;
+    --on-accent: #FBF7EC;
+  }
+  * { box-sizing: border-box; }
+  html, body { 
+    margin: 0; padding: 0; 
+    font-family: 'Geist', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #C4B697; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #A89578; }
+
+  .surface { background: var(--surface); border: 1px solid var(--border); }
+  .elevated { background: var(--elevated); border: 1px solid var(--border); }
+  .border-default { border-color: var(--border); }
+  .text-secondary { color: var(--text-secondary); }
+  .text-tertiary { color: var(--text-tertiary); }
+  .accent { color: var(--accent); }
+  .bg-accent { background: var(--accent); color: var(--on-accent); }
+  .bg-accent-dim { background: var(--accent-dim); color: var(--accent); }
+
+  .btn-primary { background: var(--accent); color: var(--on-accent); font-weight: 500; transition: all 150ms; box-shadow: 0 1px 0 rgba(0,0,0,0.04); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface); color: var(--text-primary); border: 1px solid var(--border); transition: all 150ms; }
+  .btn-secondary:hover { background: var(--elevated); border-color: var(--border-hover); }
+  .btn-ghost { color: var(--text-secondary); transition: all 150ms; }
+  .btn-ghost:hover { color: var(--text-primary); background: var(--elevated); }
+
+  .nav-item { transition: all 120ms; position: relative; }
+  .nav-item:hover { background: var(--accent-soft); color: var(--text-primary); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+  .nav-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--accent); border-radius: 0 2px 2px 0; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .badge-success { background: rgba(74, 107, 63, 0.15); color: #2D4825; }
+  .badge-warning { background: rgba(184, 115, 46, 0.15); color: #7A4818; }
+  .badge-danger { background: rgba(160, 48, 48, 0.15); color: #6B1F1F; }
+  .badge-info { background: rgba(122, 39, 56, 0.12); color: var(--accent); }
+  .badge-neutral { background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; transition: all 150ms; }
+  .card-hover:hover { border-color: var(--border-hover); box-shadow: 0 2px 8px rgba(122, 39, 56, 0.04); }
+
+  input, textarea, select {
+    background: #FFFDF7;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    transition: all 150ms;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(122, 39, 56, 0.10);
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
+  input[type="checkbox"] { accent-color: var(--accent); }
+
+  .toast-enter { animation: slideIn 200ms ease forwards; }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .kanban-col { min-height: 400px; }
+  .draggable { cursor: grab; }
+  .draggable:active { cursor: grabbing; }
+  .drag-over { background: var(--accent-dim) !important; border-color: var(--accent) !important; }
+  .dragging { opacity: 0.4; }
+
+  .fade-in { animation: fade 200ms ease forwards; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .timeline-dot { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .timeline-line { width: 2px; flex: 1; background: var(--border); margin: 4px 0; }
+
+  .skill-chip { 
+    display: inline-flex; align-items: center; 
+    padding: 2px 8px; 
+    background: var(--elevated); 
+    border: 1px solid var(--border);
+    border-radius: 6px; 
+    font-size: 11px; 
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 120ms;
+  }
+  .skill-chip:hover { border-color: var(--border-hover); color: var(--text-primary); }
+  .skill-chip.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 300ms ease; }
+
+  .modal-overlay { background: rgba(42, 26, 31, 0.45); backdrop-filter: blur(4px); }
+  .modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 60px rgba(42, 26, 31, 0.25); }
+
+  .stat-spark { height: 32px; }
+
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useReducer, useMemo, useRef, useEffect, createContext, useContext } = React;
+
+// ============ ICONS (inline SVG) ============
+const Icon = ({ name, size = 16, className = "" }) => {
+  const paths = {
+    home: <path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    users: <><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
+    briefcase: <><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round"/></>,
+    fileText: <><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
+    calendar: <><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></>,
+    vote: <><path d="M9 11l3 3L22 4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
+    book: <path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    handshake: <path d="M11 17l-2 2-2-2v-3l-3-3 3-3V5l2-2 2 2v3l3 3-3 3v3z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    target: <><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" fill="none"/><circle cx="12" cy="12" r="6" stroke="currentColor" strokeWidth="1.5" fill="none"/><circle cx="12" cy="12" r="2" stroke="currentColor" strokeWidth="1.5" fill="none"/></>,
+    download: <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    upload: <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    search: <><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></>,
+    bell: <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    chevronDown: <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    chevronRight: <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    chevronLeft: <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    plus: <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>,
+    x: <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>,
+    check: <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    alertTriangle: <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    clock: <><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round"/></>,
+    trendingUp: <path d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    barChart: <path d="M12 20V10M18 20V4M6 20v-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>,
+    settings: <><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/></>,
+    logout: <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    mail: <><rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/><path d="M22 6l-10 7L2 6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
+    moreH: <><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></>,
+    filter: <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    edit: <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
+    sparkles: <path d="M12 2l1.5 5.5L19 9l-5.5 1.5L12 16l-1.5-5.5L5 9l5.5-1.5L12 2zM19 14l.75 2.75L22 17.5l-2.75.75L19 21l-.75-2.75L15.5 17.5l2.75-.75L19 14zM5 14l.5 2L7.5 16.5l-2 .5L5 19l-.5-2L2.5 16.5l2-.5L5 14z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>,
+    eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="1.5" fill="none"/><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" fill="none"/></>,
+    zap: <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className}>
+      {paths[name] || null}
+    </svg>
+  );
+};
+
+// ============ MOCK DATA ============
+const SKILLS = ["React", "Next.js", "Python", "Data Science", "ML", "DevOps", "UX/UI", "Java", "Mobile", "Node.js", "Cybersécurité", "Cloud AWS", "Figma", "Marketing", "Gestion de projet"];
+
+const SEED = {
+  postulants: [
+    { id: "p1", nom: "Lefebvre", prenom: "Camille", email: "c.lefebvre@ece.fr", ecole: "ECE Paris", annee: "ING3", competences: ["React", "Node.js"], etape: "em", dateCandidature: "2026-04-12", notesEM: "Très motivée, bon profil tech. Expérience perso solide sur du front React.", scoreTT: null, alternativeProjet: false, parrain: null, docs: { cni: "ok", scolarite: "ok", rib: "manquant", carteVitale: "ok", adresse: "ok" } },
+    { id: "p2", nom: "Bah", prenom: "Mamadou", email: "m.bah@efrei.fr", ecole: "EFREI", annee: "M1", competences: ["Python", "Data Science", "ML"], etape: "tt", dateCandidature: "2026-04-08", notesEM: "Profil data très complet, ouvert à du missionning.", scoreTT: 16, alternativeProjet: false, parrain: null, docs: { cni: "ok", scolarite: "ok", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "p3", nom: "Rossi", prenom: "Léa", email: "l.rossi@ece.fr", ecole: "ECE Paris", annee: "ING2", competences: ["UX/UI", "Figma"], etape: "soutenance", dateCandidature: "2026-04-02", notesEM: "Design background impressionnant, portfolio en ligne", scoreTT: 17, alternativeProjet: true, parrain: null, docs: { cni: "ok", scolarite: "ok", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "p4", nom: "Tran", prenom: "Vincent", email: "v.tran@epita.fr", ecole: "EPITA", annee: "ING3", competences: ["DevOps", "Cloud AWS", "Cybersécurité"], etape: "documents", dateCandidature: "2026-03-28", notesEM: "Profil ops senior, plusieurs certifs AWS", scoreTT: 18, alternativeProjet: false, parrain: "i3", docs: { cni: "ok", scolarite: "ok", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "p5", nom: "Dubois", prenom: "Hugo", email: "h.dubois@isep.fr", ecole: "ISEP", annee: "M2", competences: ["Java", "React"], etape: "candidature", dateCandidature: "2026-04-22", notesEM: "", scoreTT: null, alternativeProjet: false, parrain: null, docs: { cni: "manquant", scolarite: "manquant", rib: "manquant", carteVitale: "manquant", adresse: "manquant" } },
+    { id: "p6", nom: "Martin", prenom: "Sarah", email: "s.martin@ece.fr", ecole: "ECE Paris", annee: "ING3", competences: ["Marketing", "Gestion de projet"], etape: "candidature", dateCandidature: "2026-04-25", notesEM: "", scoreTT: null, alternativeProjet: false, parrain: null, docs: { cni: "manquant", scolarite: "manquant", rib: "manquant", carteVitale: "manquant", adresse: "manquant" } },
+    { id: "p7", nom: "Garcia", prenom: "Léo", email: "l.garcia@ece.fr", ecole: "ECE Paris", annee: "M1", competences: ["Mobile", "React"], etape: "em", dateCandidature: "2026-04-15", notesEM: "Profil React Native, app perso sur le store", scoreTT: null, alternativeProjet: false, parrain: null, docs: { cni: "ok", scolarite: "ok", rib: "manquant", carteVitale: "ok", adresse: "ok" } },
+    { id: "p8", nom: "Petit", prenom: "Nina", email: "n.petit@esme.fr", ecole: "ESME", annee: "ING3", competences: ["Python", "Data Science"], etape: "tt", dateCandidature: "2026-04-10", notesEM: "Bonne base ML, intéressée par les missions data", scoreTT: 15, alternativeProjet: false, parrain: "i6", docs: { cni: "ok", scolarite: "ok", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+  ],
+  intervenants: [
+    { id: "i1", nom: "Moreau", prenom: "Arthur", role: "intervenant", competences: ["React", "Next.js", "Node.js"], disponible: true, parrainVolontaire: true, missionsActives: 1, docs: { cni: "2027-08-15", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i2", nom: "Clément", prenom: "Paul", role: "intervenant", competences: ["Python", "Data Science", "ML"], disponible: false, parrainVolontaire: true, missionsActives: 1, docs: { cni: "2028-01-20", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i3", nom: "Bachelier", prenom: "Marie", role: "elite", competences: ["DevOps", "Cloud AWS"], disponible: true, parrainVolontaire: true, missionsActives: 2, docs: { cni: "2026-06-10", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i4", nom: "Nguyen", prenom: "Théo", role: "intervenant", competences: ["UX/UI", "Figma"], disponible: true, parrainVolontaire: false, missionsActives: 0, docs: { cni: "2027-02-28", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i5", nom: "Lopez", prenom: "Antoine", role: "intervenant", competences: ["Java", "React"], disponible: true, parrainVolontaire: false, missionsActives: 0, docs: { cni: "2026-05-25", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i6", nom: "Bernard", prenom: "Élise", role: "elite", competences: ["Python", "ML", "Data Science"], disponible: false, parrainVolontaire: true, missionsActives: 1, docs: { cni: "2028-11-12", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i7", nom: "Roy", prenom: "Lucas", role: "intervenant", competences: ["Mobile", "React"], disponible: true, parrainVolontaire: true, missionsActives: 0, docs: { cni: "2027-07-08", scolarite: "expiré", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i8", nom: "Fournier", prenom: "Inès", role: "intervenant", competences: ["Cybersécurité", "Cloud AWS"], disponible: true, parrainVolontaire: false, missionsActives: 0, docs: { cni: "2027-03-15", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i9", nom: "Girard", prenom: "Maxime", role: "intervenant", competences: ["Marketing", "Gestion de projet"], disponible: true, parrainVolontaire: false, missionsActives: 0, docs: { cni: "2027-12-01", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i10", nom: "Mercier", prenom: "Julie", role: "elite", competences: ["UX/UI", "Figma", "Marketing"], disponible: true, parrainVolontaire: true, missionsActives: 0, docs: { cni: "2028-05-20", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i11", nom: "Vidal", prenom: "Adam", role: "intervenant", competences: ["Next.js", "React", "Node.js"], disponible: false, parrainVolontaire: false, missionsActives: 1, docs: { cni: "2027-09-30", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+    { id: "i12", nom: "Caron", prenom: "Emma", role: "intervenant", competences: ["Python", "DevOps"], disponible: true, parrainVolontaire: true, missionsActives: 0, docs: { cni: "2027-04-10", scolarite: "2026-09-30", rib: "ok", carteVitale: "ok", adresse: "ok" } },
+  ],
+  missions: [
+    { id: "m1", titre: "Refonte site vitrine - Cabinet d'avocats Lyon", client: "Cabinet Dubois & Associés", competences: ["Next.js", "React", "UX/UI"], duree: "6 semaines", dateDebut: "2026-06-01", statut: "ouverte", description: "Refonte complète du site institutionnel avec CMS headless. Design moderne, optimisation SEO et accessibilité.", candidatures: [], staffes: [], cr: "" },
+    { id: "m2", titre: "Mission Data - Analyse churn télécom", client: "ConnectFr", competences: ["Python", "Data Science", "ML"], duree: "8 semaines", dateDebut: "2026-06-15", statut: "ouverte", description: "Modélisation du churn client à partir d'un historique 3 ans. Livraison d'un notebook + présentation des leviers d'action.", candidatures: ["i12"], staffes: [], cr: "" },
+    { id: "m3", titre: "Application mobile interne - Logistique", client: "TransportPro", competences: ["Mobile", "React"], duree: "12 semaines", dateDebut: "2026-05-01", statut: "en_cours", description: "App React Native pour les chauffeurs (tournées, scan colis, signature client).", candidatures: [], staffes: ["i7", "i11"], cr: "Onboarding fait le 02/05. Sprints 2 semaines. POC validé. Première démo client S+4." },
+    { id: "m4", titre: "Migration cloud AWS - PME industrielle", client: "MécaFrance", competences: ["DevOps", "Cloud AWS"], duree: "10 semaines", dateDebut: "2026-04-15", statut: "en_cours", description: "Migration de l'infrastructure on-prem vers AWS, mise en place CI/CD, Terraform.", candidatures: [], staffes: ["i3"], cr: "Phase d'audit terminée. Stratégie de migration validée. Lift & shift en cours sur les apps non-critiques." },
+    { id: "m5", titre: "Plateforme e-learning - Édition jeunesse", client: "ÉditionPlus", competences: ["React", "Node.js"], duree: "16 semaines", dateDebut: "2026-01-10", statut: "terminee", description: "Plateforme SaaS d'exercices interactifs pour enseignants.", candidatures: [], staffes: ["i1", "i2"], cr: "Mission livrée le 30/04. Bilan client très positif. Reconduction probable en septembre." },
+    { id: "m6", titre: "Dashboard BI - Suivi commercial", client: "SolarTech", competences: ["Python", "Data Science"], duree: "5 semaines", dateDebut: "2026-02-01", statut: "terminee", description: "Dashboard Streamlit pour le suivi des KPIs commerciaux.", candidatures: [], staffes: ["i6"], cr: "Livré le 10/03. Très bon retour client, mission étendue à un deuxième scope déjà en cours." },
+  ],
+  evenements: [
+    { id: "e1", titre: "Workshop Next.js 14 avancé", type: "formation", date: "2026-05-28", lieu: "ECE Paris - Salle 305", capacite: 20, inscrits: ["i1", "i4", "i7", "i11"], description: "App Router, Server Components, streaming et patterns avancés. Niveau intermédiaire/avancé requis." },
+    { id: "e2", titre: "Hackathon Data IA - 48h", type: "hackathon", date: "2026-06-07", lieu: "Station F", capacite: 30, inscrits: ["i2", "i6", "i12", "i8"], description: "Build a real product en 48h sur un dataset surprise. Prix : 1500€ et un accès Anthropic API offert." },
+    { id: "e3", titre: "Visite locaux Datadog Paris", type: "visite", date: "2026-06-14", lieu: "Datadog, Paris 9", capacite: 15, inscrits: ["i3", "i6", "i11"], description: "Visite des bureaux, présentation de la stack et discussion avec les SREs." },
+    { id: "e4", titre: "Cohésion bowling + restaurant", type: "cohesion", date: "2026-05-31", lieu: "Bowling Front de Seine", capacite: 40, inscrits: ["i1", "i2", "i3", "i4", "i5", "i6", "i7"], description: "Soirée détente JEECE ouverte à tous les intervenants. Apéro 19h, bowling 20h, dîner 22h." },
+  ],
+  votes: [
+    { id: "v1", titre: "Souhaitez-vous une formation IA cet été ?", type: "oui_non", question: "Une session de 3 jours autour des LLMs et de la prod IA serait organisée mi-juillet. Êtes-vous intéressé(e) ?", options: [{ label: "Oui", votes: 12 }, { label: "Non", votes: 3 }], votants: [], cloture: "2026-05-25" },
+    { id: "v2", titre: "Thème du prochain hackathon", type: "choix_multiple", question: "Quel thème vous motiverait le plus pour le hackathon de septembre ?", options: [{ label: "Sustainability tech", votes: 7 }, { label: "EdTech", votes: 4 }, { label: "FinTech", votes: 9 }, { label: "Health tech", votes: 5 }], votants: [], cloture: "2026-05-30" },
+    { id: "v3", titre: "Shotgun visite SpaceX (limité 8 places)", type: "shotgun", question: "Premier arrivé premier servi. La visite a lieu le 18 juin à 14h.", options: [{ label: "Je prends une place", votes: 3 }], votants: [], cloture: "2026-06-01", capacite: 8 },
+  ],
+};
+
+// ============ STATE / STORE ============
+const StoreContext = createContext(null);
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "SET_ROLE":
+      return { ...state, activeRole: action.role, activeScreen: "dashboard", activeUserId: action.userId || state.activeUserId };
+    case "NAVIGATE":
+      return { ...state, activeScreen: action.screen, screenParams: action.params || {} };
+    case "MOVE_POSTULANT":
+      return {
+        ...state,
+        postulants: state.postulants.map(p => p.id === action.id ? { ...p, etape: action.etape } : p)
+      };
+    case "UPDATE_POSTULANT":
+      return {
+        ...state,
+        postulants: state.postulants.map(p => p.id === action.id ? { ...p, ...action.patch } : p)
+      };
+    case "APPLY_MISSION":
+      return {
+        ...state,
+        missions: state.missions.map(m => m.id === action.missionId
+          ? { ...m, candidatures: [...new Set([...m.candidatures, action.userId])] }
+          : m)
+      };
+    case "WITHDRAW_MISSION":
+      return {
+        ...state,
+        missions: state.missions.map(m => m.id === action.missionId
+          ? { ...m, candidatures: m.candidatures.filter(id => id !== action.userId) }
+          : m)
+      };
+    case "STAFF_MISSION":
+      return {
+        ...state,
+        missions: state.missions.map(m => m.id === action.missionId
+          ? { ...m, staffes: action.staffes, candidatures: m.candidatures.filter(id => !action.staffes.includes(id)), statut: action.staffes.length ? "en_cours" : m.statut }
+          : m)
+      };
+    case "CREATE_MISSION":
+      return { ...state, missions: [...state.missions, action.mission] };
+    case "TOGGLE_EVENT":
+      return {
+        ...state,
+        evenements: state.evenements.map(e => e.id === action.eventId
+          ? (e.inscrits.includes(action.userId)
+              ? { ...e, inscrits: e.inscrits.filter(id => id !== action.userId) }
+              : { ...e, inscrits: [...e.inscrits, action.userId] })
+          : e)
+      };
+    case "CAST_VOTE":
+      return {
+        ...state,
+        votes: state.votes.map(v => {
+          if (v.id !== action.voteId) return v;
+          if (v.votants.includes(action.userId)) return v;
+          return {
+            ...v,
+            votants: [...v.votants, action.userId],
+            options: v.options.map((opt, i) => i === action.optionIndex ? { ...opt, votes: opt.votes + 1 } : opt)
+          };
+        })
+      };
+    case "UPLOAD_DOC":
+      return {
+        ...state,
+        userDocs: { ...state.userDocs, [action.docType]: { name: action.fileName, size: action.size, date: new Date().toISOString() } }
+      };
+    case "TOAST_ADD":
+      return { ...state, toasts: [...state.toasts, { id: Date.now() + Math.random(), ...action.toast }] };
+    case "TOAST_REMOVE":
+      return { ...state, toasts: state.toasts.filter(t => t.id !== action.id) };
+    case "MARK_READ_NOTIFS":
+      return { ...state, unreadNotifs: 0 };
+    default:
+      return state;
+  }
+}
+
+const initialState = {
+  activeRole: "rdi",
+  activeScreen: "dashboard",
+  screenParams: {},
+  activeUserId: "i1", // simulé : si on est en mode intervenant, c'est cet user
+  ...SEED,
+  userDocs: {
+    cni: { name: "CNI_Moreau_Arthur.pdf", size: "1.2 MB", date: "2026-04-10" },
+    scolarite: { name: "Certificat_Scolarite_ECE.pdf", size: "340 KB", date: "2026-09-12" },
+    rib: { name: "RIB_BNP.pdf", size: "180 KB", date: "2025-09-01" },
+    carteVitale: null,
+    adresse: { name: "JustifDom_EDF.pdf", size: "420 KB", date: "2026-03-20" },
+  },
+  toasts: [],
+  unreadNotifs: 3,
+};
+
+const useStore = () => useContext(StoreContext);
+
+// ============ TOAST ============
+function ToastContainer() {
+  const { state, dispatch } = useStore();
+  useEffect(() => {
+    state.toasts.forEach(t => {
+      const timer = setTimeout(() => dispatch({ type: "TOAST_REMOVE", id: t.id }), 3500);
+      return () => clearTimeout(timer);
+    });
+  }, [state.toasts.length]);
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm">
+      {state.toasts.map(t => (
+        <div key={t.id} className="toast-enter card px-4 py-3 flex items-start gap-3 shadow-2xl">
+          <div className={`mt-0.5 ${t.kind === "success" ? "text-green-800" : t.kind === "error" ? "text-red-800" : "accent"}`}>
+            <Icon name={t.kind === "success" ? "check" : t.kind === "error" ? "x" : "zap"} size={16} />
+          </div>
+          <div className="flex-1 text-sm">{t.message}</div>
+          <button onClick={() => dispatch({ type: "TOAST_REMOVE", id: t.id })} className="btn-ghost p-0.5 rounded">
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const toast = (dispatch, message, kind = "info") => dispatch({ type: "TOAST_ADD", toast: { message, kind } });
+
+// ============ SIDEBAR ============
+const ROLE_LABELS = {
+  postulant: { label: "Postulant", color: "#8B7355" },
+  intervenant: { label: "Intervenant", color: "#4A6B3F" },
+  elite: { label: "Intervenant d'Élite", color: "#7A2738" },
+  rdi: { label: "RDI", color: "#3D2A2F" },
+  mandat: { label: "Membre Mandat", color: "#8E6A3D" },
+};
+
+const NAV = {
+  postulant: [
+    { id: "dashboard", label: "Mon parcours", icon: "home" },
+    { id: "documents", label: "Mes documents", icon: "fileText" },
+    { id: "profil", label: "Mon profil", icon: "users" },
+  ],
+  intervenant: [
+    { id: "dashboard", label: "Tableau de bord", icon: "home" },
+    { id: "missions", label: "Missions", icon: "briefcase" },
+    { id: "pool", label: "Pool compétences", icon: "users" },
+    { id: "evenements", label: "Événements", icon: "calendar" },
+    { id: "votes", label: "Votes & sondages", icon: "vote" },
+    { id: "formations", label: "Formations", icon: "book" },
+    { id: "rh", label: "Mon espace RH", icon: "shield" },
+    { id: "parrainage", label: "Parrainage", icon: "handshake" },
+  ],
+  elite: [
+    { id: "dashboard", label: "Tableau de bord", icon: "home" },
+    { id: "prospection", label: "Prospection", icon: "target" },
+    { id: "missions", label: "Missions", icon: "briefcase" },
+    { id: "pool", label: "Pool compétences", icon: "users" },
+    { id: "evenements", label: "Événements", icon: "calendar" },
+    { id: "votes", label: "Votes & sondages", icon: "vote" },
+    { id: "rh", label: "Mon espace RH", icon: "shield" },
+    { id: "parrainage", label: "Parrainage", icon: "handshake" },
+  ],
+  rdi: [
+    { id: "dashboard", label: "Tableau de bord", icon: "home" },
+    { id: "recrutement", label: "Recrutement", icon: "sparkles" },
+    { id: "pool", label: "Pool intervenants", icon: "users" },
+    { id: "missions", label: "Missions", icon: "briefcase" },
+    { id: "documents", label: "Suivi documents", icon: "fileText" },
+    { id: "evenements", label: "Événements", icon: "calendar" },
+    { id: "parrainage", label: "Parrainage", icon: "handshake" },
+    { id: "kpis", label: "KPIs détaillés", icon: "barChart" },
+    { id: "export", label: "Export Trésorerie", icon: "download" },
+  ],
+  mandat: [
+    { id: "dashboard", label: "Tableau de bord", icon: "home" },
+    { id: "pool", label: "Pool compétences", icon: "users" },
+    { id: "missions", label: "Missions actives", icon: "briefcase" },
+    { id: "kpis", label: "Statistiques", icon: "barChart" },
+  ],
+};
+
+function Sidebar() {
+  const { state, dispatch } = useStore();
+  const [roleOpen, setRoleOpen] = useState(false);
+  const items = NAV[state.activeRole] || [];
+  const roleInfo = ROLE_LABELS[state.activeRole];
+
+  return (
+    <aside className="w-[240px] flex-shrink-0 border-r border-default flex flex-col" style={{ background: "var(--sidebar-bg)" }}>
+      {/* Logo */}
+      <div className="px-5 py-5 border-b border-default flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm" style={{ background: "var(--accent)", color: "var(--on-accent)" }}>J</div>
+        <div>
+          <div className="font-semibold text-sm tracking-tight">JEECE</div>
+          <div className="text-[10px] text-tertiary uppercase tracking-widest -mt-0.5">App Intervenants</div>
+        </div>
+      </div>
+
+      {/* Role switcher */}
+      <div className="px-3 pt-3">
+        <div className="text-[10px] uppercase tracking-widest text-tertiary px-2 mb-2">Vous êtes connecté en tant que</div>
+        <div className="relative">
+          <button
+            onClick={() => setRoleOpen(!roleOpen)}
+            className="w-full elevated rounded-lg px-3 py-2.5 flex items-center justify-between text-sm hover:border-default"
+          >
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full" style={{ background: roleInfo.color }}></div>
+              <span className="font-medium">{roleInfo.label}</span>
+            </div>
+            <Icon name="chevronDown" size={14} className={`transition-transform ${roleOpen ? "rotate-180" : ""}`} />
+          </button>
+          {roleOpen && (
+            <div className="absolute top-full left-0 right-0 mt-1 elevated rounded-lg p-1 z-20 fade-in shadow-2xl">
+              {Object.entries(ROLE_LABELS).map(([key, val]) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    dispatch({ type: "SET_ROLE", role: key });
+                    setRoleOpen(false);
+                    toast(dispatch, `Vue ${val.label} activée`, "success");
+                  }}
+                  className={`w-full text-left px-2.5 py-2 rounded-md flex items-center gap-2 text-sm hover:bg-[#E5DBC0] ${state.activeRole === key ? "accent" : ""}`}
+                >
+                  <div className="w-2 h-2 rounded-full" style={{ background: val.color }}></div>
+                  {val.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <div className="text-[10px] uppercase tracking-widest text-tertiary px-2 mb-2">Navigation</div>
+        <div className="flex flex-col gap-0.5">
+          {items.map(item => (
+            <button
+              key={item.id}
+              onClick={() => dispatch({ type: "NAVIGATE", screen: item.id })}
+              className={`nav-item flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-secondary ${state.activeScreen === item.id ? "active" : ""}`}
+            >
+              <Icon name={item.icon} size={15} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* User */}
+      <div className="border-t border-default px-3 py-3">
+        <div className="flex items-center gap-2.5 px-2">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center font-medium text-xs" style={{ background: roleInfo.color + "22", color: roleInfo.color }}>
+            {state.activeRole === "rdi" ? "JM" : state.activeRole === "mandat" ? "PR" : "AM"}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium truncate">
+              {state.activeRole === "rdi" ? "Julie Mercier" : state.activeRole === "mandat" ? "Pierre Roux" : "Arthur Moreau"}
+            </div>
+            <div className="text-[11px] text-tertiary truncate">
+              {state.activeRole === "rdi" ? "RDI Pôle CDM" : state.activeRole === "mandat" ? "Mandat 2026" : "ECE Paris ING3"}
+            </div>
+          </div>
+          <button className="btn-ghost p-1.5 rounded-md" title="Déconnexion">
+            <Icon name="logout" size={14} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// ============ TOPBAR ============
+function Topbar() {
+  const { state, dispatch } = useStore();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const screenLabels = (NAV[state.activeRole] || []).reduce((acc, n) => ({ ...acc, [n.id]: n.label }), {});
+
+  const notifications = [
+    { id: 1, kind: "warning", text: "Le document CNI de Marie Bachelier expire dans 28 jours", time: "il y a 2h" },
+    { id: 2, kind: "info", text: "3 nouvelles candidatures reçues sur la mission ConnectFr", time: "il y a 5h" },
+    { id: 3, kind: "success", text: "Hugo Dubois a uploadé son test technique", time: "hier" },
+  ];
+
+  return (
+    <header className="h-14 border-b border-default flex items-center justify-between px-6" style={{ background: "rgba(245, 239, 225, 0.85)", backdropFilter: "blur(8px)" }}>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-tertiary">{ROLE_LABELS[state.activeRole].label}</span>
+        <Icon name="chevronRight" size={12} className="text-tertiary" />
+        <span className="font-medium">{screenLabels[state.activeScreen] || state.activeScreen}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <Icon name="search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-tertiary" />
+          <input type="text" placeholder="Rechercher…" className="pl-9 pr-3 py-1.5 text-sm rounded-md w-64" />
+        </div>
+        <div className="relative">
+          <button
+            onClick={() => { setNotifOpen(!notifOpen); if (state.unreadNotifs) dispatch({ type: "MARK_READ_NOTIFS" }); }}
+            className="btn-ghost p-2 rounded-md relative"
+          >
+            <Icon name="bell" size={16} />
+            {state.unreadNotifs > 0 && (
+              <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full" style={{ background: "var(--accent)" }}></span>
+            )}
+          </button>
+          {notifOpen && (
+            <div className="absolute right-0 top-full mt-1 w-80 elevated rounded-lg shadow-2xl z-30 fade-in">
+              <div className="p-3 border-b border-default text-sm font-medium">Notifications</div>
+              <div className="max-h-96 overflow-y-auto">
+                {notifications.map(n => (
+                  <div key={n.id} className="p-3 border-b border-default hover:bg-[#E5DBC0] cursor-pointer">
+                    <div className="flex gap-2.5">
+                      <div className={`mt-0.5 ${n.kind === "warning" ? "accent" : n.kind === "info" ? "" : ""}`} style={n.kind === "success" || n.kind === "info" ? { color: "var(--secondary)" } : {}}>
+                        <Icon name={n.kind === "warning" ? "alertTriangle" : n.kind === "info" ? "mail" : "check"} size={14} />
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-sm">{n.text}</div>
+                        <div className="text-[11px] text-tertiary mt-1">{n.time}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <button className="btn-ghost p-2 rounded-md"><Icon name="settings" size={16} /></button>
+      </div>
+    </header>
+  );
+}
+
+// ============ COMPOSANTS RÉUTILISABLES ============
+function StatCard({ label, value, delta, icon, sparkData }) {
+  return (
+    <div className="card p-5">
+      <div className="flex items-start justify-between mb-3">
+        <div className="text-[11px] uppercase tracking-widest text-tertiary">{label}</div>
+        {icon && <div className="text-tertiary"><Icon name={icon} size={14} /></div>}
+      </div>
+      <div className="flex items-baseline gap-3">
+        <div className="text-3xl font-semibold tracking-tight mono">{value}</div>
+        {delta && (
+          <div className={`text-xs flex items-center gap-1 ${delta > 0 ? "text-green-800" : "text-red-800"}`}>
+            <Icon name="trendingUp" size={11} />
+            {delta > 0 ? "+" : ""}{delta}%
+          </div>
+        )}
+      </div>
+      {sparkData && (
+        <svg viewBox="0 0 100 24" className="stat-spark w-full mt-3 opacity-60">
+          <polyline
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            points={sparkData.map((v, i) => `${(i / (sparkData.length - 1)) * 100},${24 - (v / Math.max(...sparkData)) * 22}`).join(" ")}
+            style={{ color: "var(--accent)" }}
+          />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function Badge({ children, kind = "neutral" }) {
+  return <span className={`badge badge-${kind}`}>{children}</span>;
+}
+
+function DocStatus({ value }) {
+  if (!value || value === "manquant") return <Badge kind="danger">Manquant</Badge>;
+  if (value === "ok") return <Badge kind="success">Valide</Badge>;
+  if (value === "expiré") return <Badge kind="danger">Expiré</Badge>;
+  // date
+  const date = new Date(value);
+  const now = new Date("2026-05-13");
+  const days = Math.floor((date - now) / 86400000);
+  if (days < 0) return <Badge kind="danger">Expiré</Badge>;
+  if (days < 7) return <Badge kind="danger">Expire J-{days}</Badge>;
+  if (days < 30) return <Badge kind="warning">Expire J-{days}</Badge>;
+  return <Badge kind="success">Valide</Badge>;
+}
+
+function SkillChip({ skill, active, onClick }) {
+  return (
+    <span className={`skill-chip ${active ? "active" : ""}`} onClick={onClick}>{skill}</span>
+  );
+}
+
+function Avatar({ name, size = 32, color = "#8B7B6F" }) {
+  const initials = name.split(" ").map(n => n[0]).slice(0, 2).join("");
+  return (
+    <div
+      className="rounded-full flex items-center justify-center font-medium flex-shrink-0"
+      style={{ width: size, height: size, fontSize: size * 0.4, background: color + "22", color }}
+    >{initials}</div>
+  );
+}
+
+// ============ POSTULANT SCREENS ============
+function PostulantDashboard() {
+  const stages = [
+    { id: "candidature", label: "Candidature", desc: "Formulaire reçu, profil créé" },
+    { id: "em", label: "Entretien de motivation", desc: "Planifié avec le RDI sur Google Meet" },
+    { id: "tt", label: "Test technique", desc: "Mini-projet à réaliser ou présentation de projets" },
+    { id: "soutenance", label: "Soutenance live", desc: "Échange technique sur le livrable ou tes projets" },
+    { id: "documents", label: "Documents & adhésion", desc: "Upload des pièces et signature bulletin" },
+  ];
+  const currentStage = "tt";
+  const currentIndex = stages.findIndex(s => s.id === currentStage);
+
+  return (
+    <div className="fade-in max-w-3xl">
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight mb-1">Bienvenue Camille</h1>
+        <p className="text-secondary text-sm">Tu es actuellement à l'étape <span className="accent font-medium">Test technique</span>. Voici ton parcours JEECE.</p>
+      </div>
+
+      <div className="card p-6">
+        <div className="text-xs uppercase tracking-widest text-tertiary mb-5">Parcours de recrutement</div>
+        {stages.map((stage, i) => {
+          const done = i < currentIndex;
+          const active = i === currentIndex;
+          return (
+            <div key={stage.id} className="flex gap-4">
+              <div className="flex flex-col items-center">
+                <div
+                  className="timeline-dot"
+                  style={
+                    done ? { background: "rgba(74, 107, 63, 0.18)", color: "#2D4825" }
+                    : active ? { background: "var(--accent-dim)", color: "var(--accent)" }
+                    : { background: "var(--elevated)", color: "var(--text-tertiary)" }
+                  }
+                >
+                  {done ? <Icon name="check" size={12} /> : <span className="text-[11px] mono">{i + 1}</span>}
+                </div>
+                {i < stages.length - 1 && <div className="timeline-line" style={done ? { background: "rgba(74, 107, 63, 0.5)" } : {}}></div>}
+              </div>
+              <div className="pb-6 flex-1">
+                <div className={`font-medium ${active ? "" : done ? "" : "text-secondary"}`}>{stage.label}</div>
+                <div className="text-xs text-tertiary mt-0.5">{stage.desc}</div>
+                {active && (
+                  <div className="mt-3 p-3 rounded-lg" style={{ background: "var(--accent-dim)", border: "1px solid var(--accent)" }}>
+                    <div className="text-sm">Ton mini-projet à rendre : <strong>API REST de gestion de tâches en Node.js</strong></div>
+                    <div className="text-xs text-secondary mt-1">À rendre avant le 20/05/2026</div>
+                    <div className="flex gap-2 mt-3">
+                      <button className="btn-primary px-3 py-1.5 rounded-md text-xs">Téléverser le livrable</button>
+                      <button className="btn-secondary px-3 py-1.5 rounded-md text-xs">Consulter le sujet</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PostulantDocuments() {
+  const { state, dispatch } = useStore();
+  const [dragging, setDragging] = useState(null);
+  const docTypes = [
+    { id: "cni", label: "CNI / Passeport / Titre de séjour", desc: "Document d'identité valide" },
+    { id: "scolarite", label: "Certificat de scolarité", desc: "Couvrant la durée de la mission" },
+    { id: "rib", label: "RIB", desc: "Pour le versement de tes indemnités" },
+    { id: "carteVitale", label: "Carte Vitale", desc: "Numéro de sécurité sociale" },
+    { id: "adresse", label: "Justificatif de domicile", desc: "De moins de 3 mois" },
+  ];
+
+  const handleDrop = (docId, e) => {
+    e.preventDefault();
+    setDragging(null);
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    dispatch({ type: "UPLOAD_DOC", docType: docId, fileName: file.name, size: `${(file.size / 1024).toFixed(0)} KB` });
+    toast(dispatch, `${file.name} uploadé`, "success");
+  };
+
+  return (
+    <div className="fade-in max-w-4xl">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight mb-1">Mes documents</h1>
+        <p className="text-secondary text-sm">Téléverse ici les pièces nécessaires à ton onboarding. Glisse-dépose ou clique sur chaque case.</p>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {docTypes.map(d => {
+          const doc = state.userDocs[d.id];
+          return (
+            <div
+              key={d.id}
+              onDragOver={(e) => { e.preventDefault(); setDragging(d.id); }}
+              onDragLeave={() => setDragging(null)}
+              onDrop={(e) => handleDrop(d.id, e)}
+              className={`card p-4 flex items-center gap-4 ${dragging === d.id ? "drag-over" : ""}`}
+            >
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center elevated">
+                <Icon name="fileText" size={18} className="text-secondary" />
+              </div>
+              <div className="flex-1">
+                <div className="font-medium text-sm">{d.label}</div>
+                <div className="text-xs text-tertiary mt-0.5">{d.desc}</div>
+                {doc && (
+                  <div className="mt-2 flex items-center gap-2 text-xs text-secondary">
+                    <Icon name="check" size={12} className="text-green-800" />
+                    <span className="mono">{doc.name}</span>
+                    <span className="text-tertiary">· {doc.size}</span>
+                  </div>
+                )}
+              </div>
+              <div>{doc ? <Badge kind="success">Reçu</Badge> : <Badge kind="warning">À téléverser</Badge>}</div>
+              <label className="btn-secondary px-3 py-1.5 rounded-md text-xs cursor-pointer">
+                {doc ? "Remplacer" : "Téléverser"}
+                <input type="file" className="hidden" onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    dispatch({ type: "UPLOAD_DOC", docType: d.id, fileName: file.name, size: `${(file.size / 1024).toFixed(0)} KB` });
+                    toast(dispatch, `${file.name} uploadé`, "success");
+                  }
+                }} />
+              </label>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PostulantProfil() {
+  return (
+    <div className="fade-in max-w-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Mon profil</h1>
+      <p className="text-secondary text-sm mb-6">Informations importées de ton formulaire de candidature.</p>
+      <div className="card p-6 space-y-5">
+        {[
+          ["Nom complet", "Camille Lefebvre"],
+          ["Email", "c.lefebvre@ece.fr"],
+          ["École", "ECE Paris"],
+          ["Année", "ING3"],
+          ["Compétences déclarées", "React, Node.js, TypeScript"],
+          ["Date de candidature", "12 avril 2026"],
+          ["Lien LinkedIn", "linkedin.com/in/camille-lefebvre"],
+        ].map(([k, v]) => (
+          <div key={k} className="flex items-start gap-6 pb-4 border-b border-default last:border-0">
+            <div className="w-44 text-xs uppercase tracking-widest text-tertiary mt-1">{k}</div>
+            <div className="flex-1 text-sm">{v}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============ INTERVENANT SCREENS ============
+function IntervenantDashboard() {
+  const { state, dispatch } = useStore();
+  const me = state.intervenants.find(i => i.id === state.activeUserId) || state.intervenants[0];
+  const myMissions = state.missions.filter(m => m.staffes.includes(me.id) && m.statut === "en_cours");
+  const myApplications = state.missions.filter(m => m.candidatures.includes(me.id));
+  const upcomingEvents = state.evenements.filter(e => e.inscrits.includes(me.id)).slice(0, 3);
+  const docsExpiring = Object.entries(me.docs || {}).filter(([k, v]) => {
+    if (!v || v === "ok") return false;
+    const date = new Date(v);
+    if (isNaN(date)) return v === "expiré";
+    const days = Math.floor((date - new Date("2026-05-13")) / 86400000);
+    return days < 30;
+  });
+
+  return (
+    <div className="fade-in">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight mb-1">Salut {me.prenom}</h1>
+        <p className="text-secondary text-sm">Voici ce qui t'attend cette semaine chez JEECE.</p>
+      </div>
+
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <StatCard label="Missions actives" value={myMissions.length} icon="briefcase" />
+        <StatCard label="Candidatures en cours" value={myApplications.length} icon="sparkles" />
+        <StatCard label="Événements inscrits" value={upcomingEvents.length} icon="calendar" />
+        <StatCard label="Docs à renouveler" value={docsExpiring.length} icon="alertTriangle" />
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <div className="col-span-2 card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="font-medium">Mes missions en cours</div>
+            <button onClick={() => dispatch({ type: "NAVIGATE", screen: "missions" })} className="btn-ghost text-xs px-2 py-1 rounded">Voir tout</button>
+          </div>
+          {myMissions.length === 0 ? (
+            <div className="text-center py-8 text-tertiary text-sm">Aucune mission active. Va voir les missions ouvertes !</div>
+          ) : (
+            <div className="space-y-3">
+              {myMissions.map(m => (
+                <div key={m.id} className="elevated rounded-lg p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <div className="font-medium text-sm">{m.titre}</div>
+                      <div className="text-xs text-tertiary mt-0.5">{m.client} · {m.duree}</div>
+                    </div>
+                    <Badge kind="success">En cours</Badge>
+                  </div>
+                  <div className="flex gap-1.5 flex-wrap mt-3">
+                    {m.competences.map(c => <SkillChip key={c} skill={c} />)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card p-5">
+          <div className="font-medium mb-4">Prochains événements</div>
+          {upcomingEvents.length === 0 ? (
+            <div className="text-center py-6 text-tertiary text-sm">Aucun événement à venir</div>
+          ) : (
+            <div className="space-y-3">
+              {upcomingEvents.map(e => (
+                <div key={e.id} className="border-b border-default pb-3 last:border-0 last:pb-0">
+                  <div className="text-sm font-medium">{e.titre}</div>
+                  <div className="text-xs text-tertiary mt-0.5 mono">{new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {e.lieu}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="col-span-3 card p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Icon name="alertTriangle" className="accent" size={16} />
+            <div className="font-medium">Documents à surveiller</div>
+          </div>
+          {docsExpiring.length === 0 ? (
+            <div className="text-sm text-secondary">Tous tes documents sont à jour. 👌</div>
+          ) : (
+            <div className="space-y-2">
+              {docsExpiring.map(([k, v]) => {
+                const labels = { cni: "CNI / Passeport", scolarite: "Certificat de scolarité", rib: "RIB", carteVitale: "Carte Vitale", adresse: "Justif. domicile" };
+                return (
+                  <div key={k} className="flex items-center gap-3 text-sm">
+                    <div className="flex-1">{labels[k]}</div>
+                    <DocStatus value={v} />
+                    <button className="btn-secondary px-3 py-1 rounded-md text-xs">Mettre à jour</button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IntervenantMissions() {
+  const { state, dispatch } = useStore();
+  const [tab, setTab] = useState("ouvertes");
+  const me = state.intervenants.find(i => i.id === state.activeUserId) || state.intervenants[0];
+  const ouvertes = state.missions.filter(m => m.statut === "ouverte");
+  const candidatures = state.missions.filter(m => m.candidatures.includes(me.id));
+  const enCours = state.missions.filter(m => m.staffes.includes(me.id) && m.statut === "en_cours");
+  const historique = state.missions.filter(m => m.staffes.includes(me.id) && m.statut === "terminee");
+
+  const tabs = [
+    { id: "ouvertes", label: "Ouvertes", count: ouvertes.length },
+    { id: "candidatures", label: "Mes candidatures", count: candidatures.length },
+    { id: "en_cours", label: "En cours", count: enCours.length },
+    { id: "historique", label: "Historique", count: historique.length },
+  ];
+
+  const list = { ouvertes, candidatures, en_cours: enCours, historique }[tab];
+
+  const apply = (missionId) => {
+    dispatch({ type: "APPLY_MISSION", missionId, userId: me.id });
+    toast(dispatch, "Candidature envoyée au RDI", "success");
+  };
+  const withdraw = (missionId) => {
+    dispatch({ type: "WITHDRAW_MISSION", missionId, userId: me.id });
+    toast(dispatch, "Candidature retirée");
+  };
+
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Missions</h1>
+      <div className="flex gap-1 border-b border-default mb-6">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-4 py-2.5 text-sm font-medium transition-colors relative ${tab === t.id ? "" : "text-secondary"}`}
+          >
+            <span className="flex items-center gap-2">
+              {t.label}
+              <span className="text-[11px] mono text-tertiary">{t.count}</span>
+            </span>
+            {tab === t.id && <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: "var(--accent)" }}></div>}
+          </button>
+        ))}
+      </div>
+
+      {list.length === 0 ? (
+        <div className="card p-12 text-center text-tertiary">Aucune mission dans cette catégorie</div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          {list.map(m => {
+            const hasApplied = m.candidatures.includes(me.id);
+            return (
+              <div key={m.id} className="card card-hover p-5">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="font-medium">{m.titre}</div>
+                    <div className="text-xs text-tertiary mt-0.5">{m.client}</div>
+                  </div>
+                  <Badge kind={m.statut === "ouverte" ? "info" : m.statut === "en_cours" ? "success" : "neutral"}>
+                    {m.statut === "ouverte" ? "Ouverte" : m.statut === "en_cours" ? "En cours" : "Terminée"}
+                  </Badge>
+                </div>
+                <p className="text-sm text-secondary mb-3 line-clamp-2">{m.description}</p>
+                <div className="flex gap-1.5 flex-wrap mb-4">
+                  {m.competences.map(c => <SkillChip key={c} skill={c} />)}
+                </div>
+                <div className="flex items-center justify-between text-xs text-tertiary mb-4">
+                  <span><Icon name="clock" size={11} className="inline mr-1" />{m.duree}</span>
+                  <span className="mono">Début {new Date(m.dateDebut).toLocaleDateString("fr-FR")}</span>
+                </div>
+                {m.statut === "ouverte" && (
+                  hasApplied
+                    ? <button onClick={() => withdraw(m.id)} className="btn-secondary w-full py-2 rounded-md text-sm">Retirer ma candidature</button>
+                    : <button onClick={() => apply(m.id)} className="btn-primary w-full py-2 rounded-md text-sm">Postuler à cette mission</button>
+                )}
+                {m.statut === "en_cours" && m.cr && (
+                  <div className="text-xs text-secondary border-t border-default pt-3 mt-2">
+                    <div className="text-[10px] uppercase tracking-widest text-tertiary mb-1">Dernier CR</div>
+                    {m.cr}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PoolView({ readOnly = false }) {
+  const { state } = useStore();
+  const [filter, setFilter] = useState([]);
+  const [search, setSearch] = useState("");
+  const toggle = (s) => setFilter(filter.includes(s) ? filter.filter(x => x !== s) : [...filter, s]);
+
+  const filtered = state.intervenants.filter(i => {
+    const matchesSearch = !search || (i.nom + " " + i.prenom).toLowerCase().includes(search.toLowerCase());
+    const matchesSkill = filter.length === 0 || filter.every(s => i.competences.includes(s));
+    return matchesSearch && matchesSkill;
+  });
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Pool de compétences</h1>
+        <div className="text-sm text-tertiary mono">{filtered.length} intervenant(s)</div>
+      </div>
+
+      <div className="card p-4 mb-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative flex-1">
+            <Icon name="search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-tertiary" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher par nom…"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-md"
+            />
+          </div>
+        </div>
+        <div className="text-[11px] uppercase tracking-widest text-tertiary mb-2">Filtrer par compétences</div>
+        <div className="flex gap-1.5 flex-wrap">
+          {SKILLS.map(s => (
+            <SkillChip key={s} skill={s} active={filter.includes(s)} onClick={() => toggle(s)} />
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {filtered.map(i => (
+          <div key={i.id} className="card card-hover p-4">
+            <div className="flex items-start gap-3 mb-3">
+              <Avatar name={i.prenom + " " + i.nom} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-sm">{readOnly ? `${i.prenom[0]}. ${i.nom[0]}.` : `${i.prenom} ${i.nom}`}</div>
+                <div className="text-[11px] text-tertiary flex items-center gap-1.5 mt-0.5">
+                  {i.role === "elite" && <Icon name="sparkles" size={10} className="accent" />}
+                  {i.role === "elite" ? "Intervenant d'Élite" : "Intervenant"}
+                </div>
+              </div>
+              {i.disponible ? <span className="w-2 h-2 rounded-full bg-green-700" title="Disponible"></span> : <span className="w-2 h-2 rounded-full bg-stone-400" title="En mission"></span>}
+            </div>
+            <div className="flex gap-1 flex-wrap">
+              {i.competences.map(c => <SkillChip key={c} skill={c} />)}
+            </div>
+            {!readOnly && i.missionsActives > 0 && (
+              <div className="text-[11px] text-tertiary mt-3 pt-3 border-t border-default">
+                {i.missionsActives} mission{i.missionsActives > 1 ? "s" : ""} active{i.missionsActives > 1 ? "s" : ""}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IntervenantEvenements() {
+  const { state, dispatch } = useStore();
+  const me = state.intervenants.find(i => i.id === state.activeUserId) || state.intervenants[0];
+  const typeLabels = { formation: "Formation", hackathon: "Hackathon", visite: "Visite", cohesion: "Cohésion" };
+  const typeColors = { formation: "info", hackathon: "warning", visite: "neutral", cohesion: "success" };
+
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Événements</h1>
+      <div className="grid grid-cols-2 gap-4">
+        {state.evenements.map(e => {
+          const inscrit = e.inscrits.includes(me.id);
+          const full = e.inscrits.length >= e.capacite;
+          return (
+            <div key={e.id} className="card card-hover p-5">
+              <div className="flex items-start justify-between mb-3">
+                <Badge kind={typeColors[e.type]}>{typeLabels[e.type]}</Badge>
+                <div className="text-xs text-tertiary mono">{e.inscrits.length}/{e.capacite} places</div>
+              </div>
+              <div className="font-semibold mb-1">{e.titre}</div>
+              <div className="text-xs text-tertiary mono mb-3">
+                {new Date(e.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · {e.lieu}
+              </div>
+              <p className="text-sm text-secondary mb-4">{e.description}</p>
+              <div className="progress-bar mb-4">
+                <div className="progress-fill" style={{ width: `${(e.inscrits.length / e.capacite) * 100}%` }}></div>
+              </div>
+              <button
+                onClick={() => {
+                  dispatch({ type: "TOGGLE_EVENT", eventId: e.id, userId: me.id });
+                  toast(dispatch, inscrit ? "Désinscription enregistrée" : "Inscription confirmée", "success");
+                }}
+                disabled={!inscrit && full}
+                className={`w-full py-2 rounded-md text-sm ${inscrit ? "btn-secondary" : full ? "btn-secondary opacity-50 cursor-not-allowed" : "btn-primary"}`}
+              >
+                {inscrit ? "Se désinscrire" : full ? "Complet" : "S'inscrire"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function IntervenantVotes() {
+  const { state, dispatch } = useStore();
+  const me = state.intervenants.find(i => i.id === state.activeUserId) || state.intervenants[0];
+
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Votes & sondages</h1>
+      <div className="space-y-4">
+        {state.votes.map(v => {
+          const total = v.options.reduce((s, o) => s + o.votes, 0);
+          const hasVoted = v.votants.includes(me.id);
+          return (
+            <div key={v.id} className="card p-5">
+              <div className="flex items-start justify-between mb-1">
+                <div className="font-medium">{v.titre}</div>
+                <Badge kind={v.type === "shotgun" ? "warning" : "info"}>
+                  {v.type === "oui_non" ? "Oui / Non" : v.type === "choix_multiple" ? "Choix multiple" : "Shotgun"}
+                </Badge>
+              </div>
+              <p className="text-sm text-secondary mb-4">{v.question}</p>
+              <div className="space-y-2">
+                {v.options.map((opt, i) => {
+                  const pct = total ? (opt.votes / total) * 100 : 0;
+                  return (
+                    <button
+                      key={i}
+                      disabled={hasVoted}
+                      onClick={() => {
+                        dispatch({ type: "CAST_VOTE", voteId: v.id, optionIndex: i, userId: me.id });
+                        toast(dispatch, "Ton vote a été pris en compte", "success");
+                      }}
+                      className={`w-full text-left p-3 rounded-lg border transition-all ${hasVoted ? "border-default cursor-default" : "border-default hover:border-[#7A2738]"}`}
+                      style={{ background: "var(--bg)" }}
+                    >
+                      <div className="flex items-center justify-between text-sm mb-1.5">
+                        <span>{opt.label}</span>
+                        {hasVoted && <span className="text-xs mono text-secondary">{opt.votes} vote{opt.votes > 1 ? "s" : ""} · {pct.toFixed(0)}%</span>}
+                      </div>
+                      {hasVoted && (
+                        <div className="progress-bar"><div className="progress-fill" style={{ width: `${pct}%` }}></div></div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between text-xs text-tertiary mt-4">
+                <span>{v.votants.length + total} participant(s)</span>
+                <span className="mono">Clôture : {new Date(v.cloture).toLocaleDateString("fr-FR")}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function IntervenantFormations() {
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Formations</h1>
+        <button className="btn-secondary px-4 py-2 rounded-md text-sm flex items-center gap-2">
+          <Icon name="plus" size={14} />
+          Proposer ma candidature comme formateur
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        {[
+          { titre: "Workshop Next.js 14 avancé", formateur: "Adam Vidal", duree: "1 journée", date: "28 mai 2026", inscrits: 4, max: 20 },
+          { titre: "Initiation à la data science", formateur: "Élise Bernard", duree: "2 jours", date: "10-11 juin 2026", inscrits: 8, max: 15 },
+          { titre: "Design system & accessibilité", formateur: "Julie Mercier", duree: "1/2 journée", date: "5 juin 2026", inscrits: 6, max: 20 },
+          { titre: "Bonnes pratiques Git & code review", formateur: "Arthur Moreau", duree: "1/2 journée", date: "22 mai 2026", inscrits: 12, max: 25 },
+        ].map((f, i) => (
+          <div key={i} className="card card-hover p-5">
+            <div className="font-medium mb-1">{f.titre}</div>
+            <div className="text-xs text-tertiary mb-3">par {f.formateur} · {f.duree}</div>
+            <div className="flex items-center justify-between text-sm mb-4">
+              <span className="text-secondary mono">{f.date}</span>
+              <span className="text-tertiary text-xs mono">{f.inscrits}/{f.max}</span>
+            </div>
+            <button className="btn-primary w-full py-2 rounded-md text-sm">S'inscrire</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IntervenantRH() {
+  const { state } = useStore();
+  const me = state.intervenants.find(i => i.id === state.activeUserId) || state.intervenants[0];
+  const docs = [
+    { id: "cni", label: "CNI / Passeport" },
+    { id: "scolarite", label: "Certificat de scolarité" },
+    { id: "rib", label: "RIB" },
+    { id: "carteVitale", label: "Carte Vitale" },
+    { id: "adresse", label: "Justificatif de domicile" },
+  ];
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Mon espace RH</h1>
+      <p className="text-secondary text-sm mb-6">Tes documents, leur validité et l'historique de tes entretiens.</p>
+
+      <div className="card p-5 mb-6">
+        <div className="font-medium mb-4">Statut documentaire</div>
+        <div className="space-y-3">
+          {docs.map(d => (
+            <div key={d.id} className="flex items-center gap-4 py-2 border-b border-default last:border-0">
+              <div className="flex-1 text-sm">{d.label}</div>
+              <div className="text-xs text-tertiary mono">{me.docs[d.id] && me.docs[d.id] !== "ok" && me.docs[d.id] !== "expiré" ? `Valide jusqu'au ${new Date(me.docs[d.id]).toLocaleDateString("fr-FR")}` : ""}</div>
+              <DocStatus value={me.docs[d.id]} />
+              <button className="btn-secondary px-3 py-1 rounded-md text-xs">Mettre à jour</button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card p-5">
+        <div className="font-medium mb-4">Historique des entretiens mensuels</div>
+        <div className="space-y-3">
+          {[
+            { date: "2026-04-15", mission: "Plateforme e-learning ÉditionPlus", qs: "OK", note: "Sprint 4 terminé, démo client lundi. Bonne dynamique avec Paul." },
+            { date: "2026-03-12", mission: "Plateforme e-learning ÉditionPlus", qs: "OK", note: "Premier sprint validé. Point sur la stack technique." },
+            { date: "2026-02-10", mission: "Plateforme e-learning ÉditionPlus", qs: "OK", note: "Onboarding client. Cadrage des sprints à venir." },
+          ].map((e, i) => (
+            <div key={i} className="elevated rounded-lg p-4">
+              <div className="flex items-center justify-between mb-1">
+                <div className="font-medium text-sm">{e.mission}</div>
+                <div className="text-xs text-tertiary mono">{new Date(e.date).toLocaleDateString("fr-FR")}</div>
+              </div>
+              <p className="text-sm text-secondary">{e.note}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IntervenantParrainage() {
+  const { state } = useStore();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Parrainage</h1>
+      <p className="text-secondary text-sm mb-6">Demande un parrain ou propose-toi pour en parrainer d'autres.</p>
+
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="card p-5">
+          <Icon name="handshake" size={20} className="accent mb-3" />
+          <div className="font-medium mb-1">Devenir parrain</div>
+          <p className="text-sm text-secondary mb-4">Tu peux accompagner un nouveau postulant sur ton domaine de compétence. Le RDI te mettra en lien.</p>
+          <button onClick={() => { setOpen(true); }} className="btn-primary px-4 py-2 rounded-md text-sm">Me proposer comme parrain</button>
+        </div>
+        <div className="card p-5">
+          <Icon name="users" size={20} className="accent mb-3" />
+          <div className="font-medium mb-1">Demander un parrain</div>
+          <p className="text-sm text-secondary mb-4">Tu as identifié un intervenant qui pourrait t'accompagner ? Indique son nom, le RDI fera le lien.</p>
+          <button className="btn-secondary px-4 py-2 rounded-md text-sm">Demander un parrainage</button>
+        </div>
+      </div>
+
+      <div className="card p-5">
+        <div className="font-medium mb-4">Parrains volontaires actifs ({state.intervenants.filter(i => i.parrainVolontaire).length})</div>
+        <div className="grid grid-cols-3 gap-3">
+          {state.intervenants.filter(i => i.parrainVolontaire).map(i => (
+            <div key={i.id} className="flex items-center gap-3 elevated rounded-lg p-3">
+              <Avatar name={i.prenom + " " + i.nom} size={36} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium truncate">{i.prenom} {i.nom}</div>
+                <div className="text-[11px] text-tertiary truncate">{i.competences.slice(0, 2).join(", ")}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ElitePropection() {
+  return (
+    <div className="fade-in max-w-3xl">
+      <div className="flex items-center gap-2 mb-1">
+        <Icon name="sparkles" className="accent" size={20} />
+        <h1 className="text-2xl font-semibold tracking-tight">Prospection — Espace Élite</h1>
+      </div>
+      <p className="text-secondary text-sm mb-6">Saisis ici une mission que tu as prospectée. Le RDI sera notifié pour validation et staffing.</p>
+      <div className="card p-6 space-y-4">
+        <div>
+          <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Nom du client / structure</label>
+          <input type="text" placeholder="ex. Agence WebFlow Lyon" className="w-full px-3 py-2 rounded-md text-sm" />
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Intitulé de la mission</label>
+          <input type="text" placeholder="ex. Refonte d'un site e-commerce sous Shopify" className="w-full px-3 py-2 rounded-md text-sm" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Durée estimée</label>
+            <input type="text" placeholder="ex. 6 semaines" className="w-full px-3 py-2 rounded-md text-sm" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Budget estimé</label>
+            <input type="text" placeholder="ex. 12 000 €" className="w-full px-3 py-2 rounded-md text-sm" />
+          </div>
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Description du besoin</label>
+          <textarea rows="5" placeholder="Contexte, objectifs, livrables attendus…" className="w-full px-3 py-2 rounded-md text-sm"></textarea>
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Statut du contact</label>
+          <select className="w-full px-3 py-2 rounded-md text-sm">
+            <option>Premier contact pris</option>
+            <option>RDV programmé</option>
+            <option>Devis envoyé</option>
+            <option>Accord verbal</option>
+          </select>
+        </div>
+        <button className="btn-primary px-5 py-2.5 rounded-md text-sm">Soumettre au RDI pour validation</button>
+      </div>
+    </div>
+  );
+}
+
+// ============ RDI SCREENS ============
+function RDIDashboard() {
+  const { state, dispatch } = useStore();
+  const stats = {
+    postulants: state.postulants.length,
+    intervenants: state.intervenants.length,
+    missionsActives: state.missions.filter(m => m.statut === "en_cours").length,
+    missionsOuvertes: state.missions.filter(m => m.statut === "ouverte").length,
+  };
+  const pipeline = ["candidature", "em", "tt", "soutenance", "documents"];
+  const pipelineCount = pipeline.map(p => state.postulants.filter(po => po.etape === p).length);
+
+  return (
+    <div className="fade-in">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight mb-1">Tableau de bord RDI</h1>
+        <p className="text-secondary text-sm">Vue d'ensemble du pôle CDM. Mai 2026.</p>
+      </div>
+
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <StatCard label="Postulants" value={stats.postulants} delta={25} icon="sparkles" sparkData={[2,3,3,4,5,6,8]} />
+        <StatCard label="Intervenants actifs" value={stats.intervenants} delta={8} icon="users" sparkData={[8,9,9,10,11,11,12]} />
+        <StatCard label="Missions en cours" value={stats.missionsActives} icon="briefcase" sparkData={[1,1,2,2,2,2,2]} />
+        <StatCard label="Missions ouvertes" value={stats.missionsOuvertes} delta={100} icon="target" sparkData={[0,1,1,1,2,2,2]} />
+      </div>
+
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="col-span-2 card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="font-medium">Pipeline de recrutement</div>
+            <button onClick={() => dispatch({ type: "NAVIGATE", screen: "recrutement" })} className="btn-ghost text-xs px-2 py-1 rounded">Ouvrir le Kanban</button>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {pipeline.map((p, i) => {
+              const labels = { candidature: "Candidature", em: "Entretien", tt: "Test tech.", soutenance: "Soutenance", documents: "Documents" };
+              return (
+                <div key={p} className="elevated rounded-lg p-3 text-center">
+                  <div className="text-2xl font-semibold mono mb-1">{pipelineCount[i]}</div>
+                  <div className="text-[10px] uppercase tracking-widest text-tertiary">{labels[p]}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <div className="font-medium mb-4">Répartition des compétences</div>
+          <div className="space-y-2">
+            {[
+              ["React / Next.js", 5],
+              ["Python / Data", 4],
+              ["DevOps / Cloud", 3],
+              ["UX / Design", 2],
+              ["Mobile", 2],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-secondary">{k}</span>
+                  <span className="mono text-tertiary">{v}</span>
+                </div>
+                <div className="progress-bar"><div className="progress-fill" style={{ width: `${(v / 6) * 100}%` }}></div></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="card p-5">
+          <div className="font-medium mb-4 flex items-center gap-2">
+            <Icon name="alertTriangle" className="accent" size={16} />
+            Alertes documentaires
+          </div>
+          <div className="space-y-2">
+            {state.intervenants
+              .map(i => {
+                const items = Object.entries(i.docs)
+                  .map(([k, v]) => {
+                    if (!v || v === "ok") return null;
+                    if (v === "expiré") return { intervenant: i, doc: k, status: "expiré" };
+                    const date = new Date(v);
+                    const days = Math.floor((date - new Date("2026-05-13")) / 86400000);
+                    if (days < 30) return { intervenant: i, doc: k, status: days < 0 ? "expiré" : `J-${days}`, value: v };
+                    return null;
+                  })
+                  .filter(Boolean);
+                return items;
+              })
+              .flat()
+              .slice(0, 5)
+              .map((a, i) => (
+                <div key={i} className="flex items-center gap-3 py-1.5 text-sm">
+                  <Avatar name={a.intervenant.prenom + " " + a.intervenant.nom} size={28} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm truncate">{a.intervenant.prenom} {a.intervenant.nom}</div>
+                    <div className="text-[11px] text-tertiary">{a.doc === "scolarite" ? "Cert. scolarité" : a.doc.toUpperCase()}</div>
+                  </div>
+                  <Badge kind="danger">{a.status}</Badge>
+                </div>
+              ))}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <div className="font-medium mb-4">Prochains entretiens RH à planifier</div>
+          <div className="space-y-2">
+            {state.intervenants.filter(i => i.missionsActives > 0).slice(0, 5).map(i => (
+              <div key={i.id} className="flex items-center gap-3 py-1.5">
+                <Avatar name={i.prenom + " " + i.nom} size={28} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm">{i.prenom} {i.nom}</div>
+                  <div className="text-[11px] text-tertiary">QS mensuel à programmer</div>
+                </div>
+                <button className="btn-secondary px-2.5 py-1 rounded-md text-xs">Planifier</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RDIRecrutement() {
+  const { state, dispatch } = useStore();
+  const [dragId, setDragId] = useState(null);
+  const [dragOverCol, setDragOverCol] = useState(null);
+  const [selectedPostulant, setSelectedPostulant] = useState(null);
+
+  const cols = [
+    { id: "candidature", label: "Candidature", desc: "Non contacté" },
+    { id: "em", label: "Entretien Motivation", desc: "EM réalisé / en cours" },
+    { id: "tt", label: "Test Technique", desc: "TT envoyé ou en cours" },
+    { id: "soutenance", label: "Soutenance Live", desc: "Programmée / faite" },
+    { id: "documents", label: "Documents", desc: "Adhésion en cours" },
+  ];
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Pipeline de recrutement</h1>
+          <p className="text-secondary text-sm">Glisse les cartes entre les colonnes pour faire avancer les postulants.</p>
+        </div>
+        <button className="btn-primary px-4 py-2 rounded-md text-sm flex items-center gap-2">
+          <Icon name="plus" size={14} />
+          Nouveau postulant
+        </button>
+      </div>
+
+      <div className="grid grid-cols-5 gap-3">
+        {cols.map(col => {
+          const items = state.postulants.filter(p => p.etape === col.id);
+          return (
+            <div
+              key={col.id}
+              onDragOver={(e) => { e.preventDefault(); setDragOverCol(col.id); }}
+              onDragLeave={() => setDragOverCol(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragId) {
+                  dispatch({ type: "MOVE_POSTULANT", id: dragId, etape: col.id });
+                  toast(dispatch, "Postulant déplacé", "success");
+                }
+                setDragId(null);
+                setDragOverCol(null);
+              }}
+              className={`elevated rounded-lg p-3 kanban-col transition-all ${dragOverCol === col.id ? "drag-over" : ""}`}
+            >
+              <div className="flex items-center justify-between mb-3 px-1">
+                <div>
+                  <div className="text-sm font-medium">{col.label}</div>
+                  <div className="text-[10px] uppercase tracking-widest text-tertiary mt-0.5">{col.desc}</div>
+                </div>
+                <div className="text-xs mono text-tertiary">{items.length}</div>
+              </div>
+              <div className="space-y-2">
+                {items.map(p => (
+                  <div
+                    key={p.id}
+                    draggable
+                    onDragStart={() => setDragId(p.id)}
+                    onDragEnd={() => setDragId(null)}
+                    onClick={() => setSelectedPostulant(p)}
+                    className={`card p-3 draggable ${dragId === p.id ? "dragging" : ""}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Avatar name={p.prenom + " " + p.nom} size={24} color="#8B7355" />
+                      <div className="text-sm font-medium truncate">{p.prenom} {p.nom}</div>
+                    </div>
+                    <div className="text-[11px] text-tertiary mb-2">{p.ecole} · {p.annee}</div>
+                    <div className="flex gap-1 flex-wrap">
+                      {p.competences.slice(0, 3).map(c => <SkillChip key={c} skill={c} />)}
+                    </div>
+                    {p.scoreTT !== null && (
+                      <div className="text-[11px] text-tertiary mt-2 pt-2 border-t border-default mono">Score TT : {p.scoreTT}/20</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {selectedPostulant && (
+        <PostulantDetailModal postulant={selectedPostulant} onClose={() => setSelectedPostulant(null)} />
+      )}
+    </div>
+  );
+}
+
+function PostulantDetailModal({ postulant, onClose }) {
+  const { state, dispatch } = useStore();
+  const [tab, setTab] = useState("infos");
+  const [notes, setNotes] = useState(postulant.notesEM);
+  const [alt, setAlt] = useState(postulant.alternativeProjet);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-6 modal-overlay" onClick={onClose}>
+      <div className="modal-content w-full max-w-2xl max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="p-6 border-b border-default flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <Avatar name={postulant.prenom + " " + postulant.nom} size={48} color="#8B7355" />
+            <div>
+              <div className="text-lg font-semibold">{postulant.prenom} {postulant.nom}</div>
+              <div className="text-sm text-tertiary">{postulant.email}</div>
+            </div>
+          </div>
+          <button onClick={onClose} className="btn-ghost p-2 rounded-md"><Icon name="x" size={16} /></button>
+        </div>
+
+        <div className="flex gap-1 border-b border-default px-6">
+          {[
+            { id: "infos", label: "Informations" },
+            { id: "process", label: "Process" },
+            { id: "docs", label: "Documents" },
+          ].map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-3 text-sm transition-colors relative ${tab === t.id ? "" : "text-secondary"}`}>
+              {t.label}
+              {tab === t.id && <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: "var(--accent)" }}></div>}
+            </button>
+          ))}
+        </div>
+
+        <div className="p-6">
+          {tab === "infos" && (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-4">
+                <div><div className="text-xs uppercase tracking-widest text-tertiary mb-1">École</div>{postulant.ecole}</div>
+                <div><div className="text-xs uppercase tracking-widest text-tertiary mb-1">Année</div>{postulant.annee}</div>
+                <div><div className="text-xs uppercase tracking-widest text-tertiary mb-1">Date candidature</div><span className="mono">{new Date(postulant.dateCandidature).toLocaleDateString("fr-FR")}</span></div>
+                <div><div className="text-xs uppercase tracking-widest text-tertiary mb-1">Étape</div><Badge kind="info">{postulant.etape}</Badge></div>
+              </div>
+              <div>
+                <div className="text-xs uppercase tracking-widest text-tertiary mb-2">Compétences</div>
+                <div className="flex gap-1.5 flex-wrap">{postulant.competences.map(c => <SkillChip key={c} skill={c} />)}</div>
+              </div>
+            </div>
+          )}
+          {tab === "process" && (
+            <div className="space-y-4">
+              <div>
+                <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Notes d'entretien (EM)</label>
+                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows="4" className="w-full px-3 py-2 rounded-md text-sm"></textarea>
+              </div>
+              <div>
+                <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Test technique</label>
+                <div className="flex items-center gap-3">
+                  <input type="number" placeholder="Score /20" defaultValue={postulant.scoreTT || ""} className="w-24 px-3 py-2 rounded-md text-sm" />
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={alt} onChange={(e) => setAlt(e.target.checked)} />
+                    Présentation projets (alt. au TT)
+                  </label>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 pt-3 border-t border-default">
+                <button className="btn-secondary px-4 py-2 rounded-md text-sm flex items-center gap-2">
+                  <Icon name="sparkles" size={14} />
+                  Proposer statut Élite
+                </button>
+                <button onClick={() => {
+                  dispatch({ type: "UPDATE_POSTULANT", id: postulant.id, patch: { notesEM: notes, alternativeProjet: alt } });
+                  toast(dispatch, "Modifications enregistrées", "success");
+                  onClose();
+                }} className="btn-primary px-4 py-2 rounded-md text-sm ml-auto">Enregistrer</button>
+              </div>
+            </div>
+          )}
+          {tab === "docs" && (
+            <div className="space-y-2">
+              {Object.entries(postulant.docs).map(([k, v]) => (
+                <div key={k} className="flex items-center gap-3 py-2 border-b border-default last:border-0 text-sm">
+                  <div className="flex-1">{k}</div>
+                  <DocStatus value={v} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RDIMissions() {
+  const { state, dispatch } = useStore();
+  const [tab, setTab] = useState("ouverte");
+  const [creating, setCreating] = useState(false);
+  const [selectedMission, setSelectedMission] = useState(null);
+  const list = state.missions.filter(m => m.statut === tab);
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Missions</h1>
+        <button onClick={() => setCreating(true)} className="btn-primary px-4 py-2 rounded-md text-sm flex items-center gap-2">
+          <Icon name="plus" size={14} />
+          Créer une mission
+        </button>
+      </div>
+
+      <div className="flex gap-1 border-b border-default mb-6">
+        {[
+          { id: "ouverte", label: "Ouvertes" },
+          { id: "en_cours", label: "En cours" },
+          { id: "terminee", label: "Terminées" },
+        ].map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)} className={`px-4 py-2.5 text-sm transition-colors relative ${tab === t.id ? "" : "text-secondary"}`}>
+            {t.label} <span className="text-tertiary mono text-xs ml-1">{state.missions.filter(m => m.statut === t.id).length}</span>
+            {tab === t.id && <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: "var(--accent)" }}></div>}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        {list.map(m => (
+          <div key={m.id} onClick={() => setSelectedMission(m)} className="card card-hover p-5 cursor-pointer">
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <div className="font-medium">{m.titre}</div>
+                <div className="text-xs text-tertiary mt-0.5">{m.client}</div>
+              </div>
+              <Badge kind={m.statut === "ouverte" ? "info" : m.statut === "en_cours" ? "success" : "neutral"}>
+                {m.statut === "ouverte" ? "Ouverte" : m.statut === "en_cours" ? "En cours" : "Terminée"}
+              </Badge>
+            </div>
+            <div className="flex gap-1.5 flex-wrap my-3">
+              {m.competences.map(c => <SkillChip key={c} skill={c} />)}
+            </div>
+            <div className="flex items-center gap-4 text-xs text-tertiary pt-3 border-t border-default">
+              <span><Icon name="clock" size={11} className="inline mr-1" />{m.duree}</span>
+              {m.statut === "ouverte" && <span><Icon name="users" size={11} className="inline mr-1" />{m.candidatures.length} candidat(s)</span>}
+              {m.statut !== "ouverte" && <span><Icon name="users" size={11} className="inline mr-1" />{m.staffes.length} intervenant(s) staffé(s)</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {creating && <MissionCreateModal onClose={() => setCreating(false)} />}
+      {selectedMission && <MissionDetailModal mission={selectedMission} onClose={() => setSelectedMission(null)} />}
+    </div>
+  );
+}
+
+function MissionCreateModal({ onClose }) {
+  const { dispatch } = useStore();
+  const [titre, setTitre] = useState("");
+  const [client, setClient] = useState("");
+  const [duree, setDuree] = useState("");
+  const [description, setDescription] = useState("");
+  const [skills, setSkills] = useState([]);
+
+  const submit = () => {
+    if (!titre || !client) {
+      toast(dispatch, "Renseigne au moins un titre et un client", "error");
+      return;
+    }
+    const mission = {
+      id: "m" + Date.now(),
+      titre, client, duree: duree || "À définir",
+      competences: skills,
+      dateDebut: new Date(Date.now() + 14 * 86400000).toISOString().split("T")[0],
+      statut: "ouverte",
+      description,
+      candidatures: [], staffes: [], cr: ""
+    };
+    dispatch({ type: "CREATE_MISSION", mission });
+    toast(dispatch, "Mission créée et publiée aux intervenants", "success");
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-6 modal-overlay" onClick={onClose}>
+      <div className="modal-content w-full max-w-xl max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="p-6 border-b border-default flex items-center justify-between">
+          <div className="text-lg font-semibold">Créer une mission</div>
+          <button onClick={onClose} className="btn-ghost p-2 rounded-md"><Icon name="x" size={16} /></button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Titre *</label>
+            <input value={titre} onChange={(e) => setTitre(e.target.value)} className="w-full px-3 py-2 rounded-md text-sm" placeholder="ex. Refonte site corporate" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Client *</label>
+            <input value={client} onChange={(e) => setClient(e.target.value)} className="w-full px-3 py-2 rounded-md text-sm" placeholder="ex. Cabinet Dupont" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Durée</label>
+            <input value={duree} onChange={(e) => setDuree(e.target.value)} className="w-full px-3 py-2 rounded-md text-sm" placeholder="ex. 8 semaines" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Description</label>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows="4" className="w-full px-3 py-2 rounded-md text-sm" placeholder="Contexte, livrables, objectifs…"></textarea>
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-tertiary block mb-1.5">Compétences requises</label>
+            <div className="flex gap-1.5 flex-wrap">
+              {SKILLS.map(s => (
+                <SkillChip key={s} skill={s} active={skills.includes(s)} onClick={() => setSkills(skills.includes(s) ? skills.filter(x => x !== s) : [...skills, s])} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="p-4 border-t border-default flex justify-end gap-2">
+          <button onClick={onClose} className="btn-secondary px-4 py-2 rounded-md text-sm">Annuler</button>
+          <button onClick={submit} className="btn-primary px-4 py-2 rounded-md text-sm">Publier la mission</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MissionDetailModal({ mission, onClose }) {
+  const { state, dispatch } = useStore();
+  const candidats = mission.candidatures.map(id => state.intervenants.find(i => i.id === id)).filter(Boolean);
+  const staffes = mission.staffes.map(id => state.intervenants.find(i => i.id === id)).filter(Boolean);
+  const [selectedForStaff, setSelectedForStaff] = useState([]);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-6 modal-overlay" onClick={onClose}>
+      <div className="modal-content w-full max-w-2xl max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="p-6 border-b border-default flex items-start justify-between">
+          <div>
+            <Badge kind={mission.statut === "ouverte" ? "info" : mission.statut === "en_cours" ? "success" : "neutral"}>
+              {mission.statut === "ouverte" ? "Ouverte" : mission.statut === "en_cours" ? "En cours" : "Terminée"}
+            </Badge>
+            <div className="text-lg font-semibold mt-2">{mission.titre}</div>
+            <div className="text-sm text-tertiary">{mission.client}</div>
+          </div>
+          <button onClick={onClose} className="btn-ghost p-2 rounded-md"><Icon name="x" size={16} /></button>
+        </div>
+
+        <div className="p-6 space-y-5 text-sm">
+          <div>
+            <div className="text-xs uppercase tracking-widest text-tertiary mb-1.5">Description</div>
+            <p className="text-secondary">{mission.description}</p>
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            {mission.competences.map(c => <SkillChip key={c} skill={c} />)}
+          </div>
+
+          {mission.statut === "ouverte" && (
+            <div>
+              <div className="text-xs uppercase tracking-widest text-tertiary mb-2">Candidatures reçues ({candidats.length})</div>
+              {candidats.length === 0 ? (
+                <div className="text-tertiary text-sm">Aucune candidature pour le moment</div>
+              ) : (
+                <div className="space-y-2">
+                  {candidats.map(c => (
+                    <div key={c.id} className="flex items-center gap-3 elevated rounded-lg p-3">
+                      <input type="checkbox" checked={selectedForStaff.includes(c.id)} onChange={() => setSelectedForStaff(selectedForStaff.includes(c.id) ? selectedForStaff.filter(x => x !== c.id) : [...selectedForStaff, c.id])} />
+                      <Avatar name={c.prenom + " " + c.nom} size={32} color={c.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">{c.prenom} {c.nom}</div>
+                        <div className="text-[11px] text-tertiary">{c.competences.slice(0, 3).join(", ")}</div>
+                      </div>
+                    </div>
+                  ))}
+                  {selectedForStaff.length > 0 && (
+                    <button onClick={() => {
+                      dispatch({ type: "STAFF_MISSION", missionId: mission.id, staffes: selectedForStaff });
+                      toast(dispatch, `${selectedForStaff.length} intervenant(s) staffé(s)`, "success");
+                      onClose();
+                    }} className="btn-primary w-full py-2 rounded-md text-sm mt-2">
+                      Staffer {selectedForStaff.length} intervenant(s) sur cette mission
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {mission.statut !== "ouverte" && (
+            <div>
+              <div className="text-xs uppercase tracking-widest text-tertiary mb-2">Intervenants staffés</div>
+              <div className="space-y-2">
+                {staffes.map(c => (
+                  <div key={c.id} className="flex items-center gap-3 elevated rounded-lg p-3">
+                    <Avatar name={c.prenom + " " + c.nom} size={32} color={c.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                    <div className="text-sm font-medium">{c.prenom} {c.nom}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {mission.cr && (
+            <div>
+              <div className="text-xs uppercase tracking-widest text-tertiary mb-1.5">Compte-rendu</div>
+              <p className="text-secondary">{mission.cr}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RDIDocuments() {
+  const { state } = useStore();
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Suivi documentaire</h1>
+      <p className="text-secondary text-sm mb-6">État des documents par intervenant. Alertes à J-30 et J-7 envoyées automatiquement.</p>
+      <div className="card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-default text-tertiary text-xs uppercase tracking-widest">
+              <th className="text-left px-4 py-3 font-medium">Intervenant</th>
+              <th className="text-left px-4 py-3 font-medium">CNI</th>
+              <th className="text-left px-4 py-3 font-medium">Scolarité</th>
+              <th className="text-left px-4 py-3 font-medium">RIB</th>
+              <th className="text-left px-4 py-3 font-medium">Carte Vitale</th>
+              <th className="text-left px-4 py-3 font-medium">Adresse</th>
+              <th className="text-left px-4 py-3 font-medium">Statut global</th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.intervenants.map(i => {
+              const statuses = Object.values(i.docs);
+              const hasIssue = statuses.some(v => {
+                if (!v || v === "manquant" || v === "expiré") return true;
+                if (v === "ok") return false;
+                const days = Math.floor((new Date(v) - new Date("2026-05-13")) / 86400000);
+                return days < 30;
+              });
+              return (
+                <tr key={i.id} className="border-b border-default last:border-0 hover:bg-[#F0E6D0]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={i.prenom + " " + i.nom} size={28} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                      {i.prenom} {i.nom}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3"><DocStatus value={i.docs.cni} /></td>
+                  <td className="px-4 py-3"><DocStatus value={i.docs.scolarite} /></td>
+                  <td className="px-4 py-3"><DocStatus value={i.docs.rib} /></td>
+                  <td className="px-4 py-3"><DocStatus value={i.docs.carteVitale} /></td>
+                  <td className="px-4 py-3"><DocStatus value={i.docs.adresse} /></td>
+                  <td className="px-4 py-3">{hasIssue ? <Badge kind="warning">À surveiller</Badge> : <Badge kind="success">Complet</Badge>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RDIExport() {
+  const { state, dispatch } = useStore();
+  const [selected, setSelected] = useState([]);
+  const toggle = (id) => setSelected(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]);
+  const toggleAll = () => setSelected(selected.length === state.intervenants.length ? [] : state.intervenants.map(i => i.id));
+
+  const exportXLSX = () => {
+    const data = state.intervenants
+      .filter(i => selected.includes(i.id))
+      .map(i => ({
+        Nom: i.nom,
+        Prénom: i.prenom,
+        Rôle: i.role === "elite" ? "Intervenant d'Élite" : "Intervenant",
+        "Statut CNI": typeof i.docs.cni === "string" && i.docs.cni !== "ok" && i.docs.cni !== "expiré" ? i.docs.cni : i.docs.cni,
+        "Statut Scolarité": i.docs.scolarite,
+        "RIB": i.docs.rib,
+        "Adresse": i.docs.adresse,
+        "N° Sécu (mock)": `1 ${85 + Math.floor(Math.random() * 5)} ${String(Math.floor(Math.random() * 12) + 1).padStart(2, "0")} 75 ${Math.floor(Math.random() * 999).toString().padStart(3, "0")} ${Math.floor(Math.random() * 999).toString().padStart(3, "0")}`,
+        "RIB IBAN (mock)": "FR76 1820 6000 0123 4567 8901 234",
+      }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Intervenants");
+    XLSX.writeFile(wb, `export-tresorerie-${new Date().toISOString().split("T")[0]}.xlsx`);
+    toast(dispatch, `${selected.length} ligne(s) exportée(s)`, "success");
+  };
+
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Export Trésorerie</h1>
+      <p className="text-secondary text-sm mb-6">Sélectionne les intervenants à exporter. Le fichier .xlsx sera téléchargé directement.</p>
+
+      <div className="card mb-4 p-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <input type="checkbox" checked={selected.length === state.intervenants.length} onChange={toggleAll} />
+          <span className="text-sm">{selected.length} intervenant(s) sélectionné(s)</span>
+        </div>
+        <button onClick={exportXLSX} disabled={selected.length === 0} className={`btn-primary px-4 py-2 rounded-md text-sm flex items-center gap-2 ${selected.length === 0 ? "opacity-50 cursor-not-allowed" : ""}`}>
+          <Icon name="download" size={14} />
+          Exporter en .xlsx
+        </button>
+      </div>
+
+      <div className="card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-default text-tertiary text-xs uppercase tracking-widest">
+              <th className="text-left px-4 py-3 w-10"></th>
+              <th className="text-left px-4 py-3 font-medium">Intervenant</th>
+              <th className="text-left px-4 py-3 font-medium">Rôle</th>
+              <th className="text-left px-4 py-3 font-medium">Statut docs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.intervenants.map(i => (
+              <tr key={i.id} className="border-b border-default last:border-0 hover:bg-[#F0E6D0]">
+                <td className="px-4 py-3">
+                  <input type="checkbox" checked={selected.includes(i.id)} onChange={() => toggle(i.id)} />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={i.prenom + " " + i.nom} size={28} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                    {i.prenom} {i.nom}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-secondary">
+                  {i.role === "elite" ? "Élite" : "Intervenant"}
+                </td>
+                <td className="px-4 py-3">
+                  <Badge kind={Object.values(i.docs).every(v => v === "ok" || (typeof v === "string" && new Date(v) > new Date("2026-05-13"))) ? "success" : "warning"}>
+                    {Object.values(i.docs).every(v => v === "ok" || (typeof v === "string" && new Date(v) > new Date("2026-05-13"))) ? "Complet" : "À vérifier"}
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RDIKPIs() {
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">KPIs détaillés</h1>
+      <p className="text-secondary text-sm mb-6">Vue analytique du pôle CDM. Données filtrées sur les 90 derniers jours.</p>
+
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <StatCard label="Taux QS réalisés" value="92%" delta={5} icon="check" />
+        <StatCard label="Taux satisfaction" value="4.6/5" delta={3} icon="sparkles" />
+        <StatCard label="Délai moyen recrut." value="18j" delta={-12} icon="clock" />
+        <StatCard label="Docs complets" value="83%" delta={7} icon="fileText" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="card p-5">
+          <div className="font-medium mb-5">Compétences sous-représentées</div>
+          <div className="space-y-3">
+            {[
+              { skill: "Cybersécurité", count: 1, target: 4 },
+              { skill: "Cloud AWS", count: 2, target: 4 },
+              { skill: "Mobile", count: 2, target: 3 },
+              { skill: "Java", count: 1, target: 3 },
+            ].map(s => (
+              <div key={s.skill}>
+                <div className="flex justify-between text-sm mb-1">
+                  <span>{s.skill}</span>
+                  <span className="mono text-tertiary">{s.count}/{s.target} cible</span>
+                </div>
+                <div className="progress-bar"><div className="progress-fill" style={{ width: `${(s.count / s.target) * 100}%`, background: s.count < s.target / 2 ? "#EF4444" : "var(--accent)" }}></div></div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <div className="font-medium mb-5">Événements réalisés (90j)</div>
+          <div className="space-y-3 text-sm">
+            {[
+              ["Formations internes", 4],
+              ["Hackathons", 1],
+              ["Visites entreprises", 2],
+              ["Cohésions", 3],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between items-center pb-3 border-b border-default last:border-0 last:pb-0">
+                <span className="text-secondary">{k}</span>
+                <span className="font-semibold mono">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RDIEvenements() {
+  const { state } = useStore();
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Gestion des événements</h1>
+        <button className="btn-primary px-4 py-2 rounded-md text-sm flex items-center gap-2">
+          <Icon name="plus" size={14} />
+          Créer un événement
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        {state.evenements.map(e => (
+          <div key={e.id} className="card p-5">
+            <div className="font-medium mb-1">{e.titre}</div>
+            <div className="text-xs text-tertiary mono mb-3">{new Date(e.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · {e.lieu}</div>
+            <div className="text-sm text-secondary mb-4">{e.inscrits.length}/{e.capacite} inscrits</div>
+            <div className="progress-bar mb-4"><div className="progress-fill" style={{ width: `${(e.inscrits.length / e.capacite) * 100}%` }}></div></div>
+            <div className="flex gap-2">
+              <button className="btn-secondary px-3 py-1.5 rounded-md text-xs flex-1">Voir inscrits</button>
+              <button className="btn-secondary px-3 py-1.5 rounded-md text-xs flex-1">Modifier</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RDIParrainage() {
+  const { state } = useStore();
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-1">Parrainage</h1>
+      <p className="text-secondary text-sm mb-6">Base des parrains volontaires, filtrable par compétences.</p>
+      <div className="card p-5">
+        <div className="font-medium mb-4">{state.intervenants.filter(i => i.parrainVolontaire).length} parrains volontaires</div>
+        <div className="grid grid-cols-2 gap-3">
+          {state.intervenants.filter(i => i.parrainVolontaire).map(i => (
+            <div key={i.id} className="elevated rounded-lg p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <Avatar name={i.prenom + " " + i.nom} size={36} color={i.role === "elite" ? "#7A2738" : "#4A6B3F"} />
+                <div className="flex-1">
+                  <div className="text-sm font-medium">{i.prenom} {i.nom}</div>
+                  <div className="text-[11px] text-tertiary">{i.role === "elite" ? "Élite" : "Intervenant"}</div>
+                </div>
+              </div>
+              <div className="flex gap-1 flex-wrap mb-3">
+                {i.competences.map(c => <SkillChip key={c} skill={c} />)}
+              </div>
+              <button className="btn-secondary w-full py-1.5 rounded-md text-xs">Affilier à un postulant</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============ MANDAT SCREENS ============
+function MandatDashboard() {
+  const { state } = useStore();
+  return (
+    <div className="fade-in">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight mb-1">Vue Mandat</h1>
+        <p className="text-secondary text-sm">Accès en lecture aux statistiques globales du pôle CDM.</p>
+      </div>
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <StatCard label="Intervenants" value={state.intervenants.length} icon="users" />
+        <StatCard label="Missions actives" value={state.missions.filter(m => m.statut === "en_cours").length} icon="briefcase" />
+        <StatCard label="Missions ouvertes" value={state.missions.filter(m => m.statut === "ouverte").length} icon="target" />
+        <StatCard label="Événements à venir" value={state.evenements.length} icon="calendar" />
+      </div>
+      <div className="card p-6">
+        <div className="font-medium mb-3">Activité du pôle</div>
+        <p className="text-secondary text-sm">Le pôle CDM mobilise actuellement {state.intervenants.length} intervenants dont {state.intervenants.filter(i => i.role === "elite").length} d'Élite. {state.missions.filter(m => m.statut === "en_cours").length} mission(s) en cours et {state.missions.filter(m => m.statut === "terminee").length} livrée(s) ce trimestre.</p>
+      </div>
+    </div>
+  );
+}
+
+function MandatMissions() {
+  const { state } = useStore();
+  const list = state.missions.filter(m => m.statut === "en_cours");
+  return (
+    <div className="fade-in">
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Missions actives</h1>
+      <div className="grid grid-cols-2 gap-4">
+        {list.map(m => (
+          <div key={m.id} className="card p-5">
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <div className="font-medium">{m.titre}</div>
+                <div className="text-xs text-tertiary mt-0.5">{m.client}</div>
+              </div>
+              <Badge kind="success">En cours</Badge>
+            </div>
+            <div className="flex gap-1.5 flex-wrap my-3">
+              {m.competences.map(c => <SkillChip key={c} skill={c} />)}
+            </div>
+            <div className="text-xs text-tertiary pt-3 border-t border-default">
+              {m.staffes.length} intervenant(s) staffé(s) · Durée {m.duree}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============ ROUTER ============
+function Screen() {
+  const { state } = useStore();
+  const key = `${state.activeRole}.${state.activeScreen}`;
+
+  switch (key) {
+    case "postulant.dashboard": return <PostulantDashboard />;
+    case "postulant.documents": return <PostulantDocuments />;
+    case "postulant.profil": return <PostulantProfil />;
+
+    case "intervenant.dashboard":
+    case "elite.dashboard": return <IntervenantDashboard />;
+    case "intervenant.missions":
+    case "elite.missions": return <IntervenantMissions />;
+    case "intervenant.pool":
+    case "elite.pool": return <PoolView />;
+    case "intervenant.evenements":
+    case "elite.evenements": return <IntervenantEvenements />;
+    case "intervenant.votes":
+    case "elite.votes": return <IntervenantVotes />;
+    case "intervenant.formations":
+    case "elite.formations": return <IntervenantFormations />;
+    case "intervenant.rh":
+    case "elite.rh": return <IntervenantRH />;
+    case "intervenant.parrainage":
+    case "elite.parrainage": return <IntervenantParrainage />;
+    case "elite.prospection": return <ElitePropection />;
+
+    case "rdi.dashboard": return <RDIDashboard />;
+    case "rdi.recrutement": return <RDIRecrutement />;
+    case "rdi.pool": return <PoolView />;
+    case "rdi.missions": return <RDIMissions />;
+    case "rdi.documents": return <RDIDocuments />;
+    case "rdi.evenements": return <RDIEvenements />;
+    case "rdi.parrainage": return <RDIParrainage />;
+    case "rdi.kpis": return <RDIKPIs />;
+    case "rdi.export": return <RDIExport />;
+
+    case "mandat.dashboard": return <MandatDashboard />;
+    case "mandat.pool": return <PoolView readOnly />;
+    case "mandat.missions": return <MandatMissions />;
+    case "mandat.kpis": return <RDIKPIs />;
+
+    default: return <div className="text-tertiary">Écran en construction</div>;
+  }
+}
+
+// ============ APP ROOT ============
+function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  return (
+    <StoreContext.Provider value={{ state, dispatch }}>
+      <div className="flex h-screen overflow-hidden">
+        <Sidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <Topbar />
+          <main className="flex-1 overflow-y-auto p-8">
+            <Screen />
+          </main>
+        </div>
+        <ToastContainer />
+      </div>
+    </StoreContext.Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
